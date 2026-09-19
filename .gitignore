@@ -1,0 +1,20 @@
+# OS
+.DS_Store
+
+# Vercel
+.vercel
+
+# Reference material used during design/content research — already absorbed
+# into content/*.json and content/about.md, not needed in version control.
+*.mov
+screencapture-*.png
+AI-1.jpg
+anglo_indian_banner_text.jpg
+*.docx
+
+# Image pipeline intermediates — regeneratable from content/portfolio-manifest.json
+# via scripts/process_images.py (crop) and scripts/optimize_images.py (resize/webp).
+# Only the final output (site/assets/images, copied from images/web) is tracked.
+images/original/
+images/processed/
+images/web/

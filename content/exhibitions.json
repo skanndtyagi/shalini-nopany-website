@@ -1,0 +1,133 @@
+{
+  "_note": "Rebuilt from the live Wix Portfolio API's Exhibitions collection (ground truth, 15 projects) on 2026-09-18, plus 1 entry (Mar 2021 Coral Springs Museum) that only exists in the old pre-Wix backup and was never migrated — flagged as such.",
+  "exhibitions": [
+    {
+      "date": "2021-03",
+      "display_date": "Mar 2021",
+      "title": "Coral Springs Museum of Art",
+      "venue": "Coral Springs, USA",
+      "description": "Exhibition at the Coral Springs Museum of Art.",
+      "source": "old_backup_only"
+    },
+    {
+      "date": "2020-02",
+      "display_date": "Feb 2020",
+      "title": "Indixia Show",
+      "venue": "New York, USA",
+      "description": "Group show at the Sundaram Tagore Gallery.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2019-11",
+      "display_date": "Nov 2019",
+      "title": "Coral Springs City Hall Group Show",
+      "venue": "Coral Springs, USA",
+      "description": "Group show at Coral Springs City Hall.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2019-09",
+      "display_date": "Sep 2019",
+      "title": "Kolkata Heart Beats — solo show",
+      "venue": "Cannes, France",
+      "description": "Solo show, Kolkata Heart Beats, at Studio Sabralon.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2019-08",
+      "display_date": "Aug 2019",
+      "title": "Palm Beach Photographic Centre Juried Show",
+      "venue": "Florida, USA",
+      "description": "Juried Member's Show at the Palm Beach Photographic Centre.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2019-06",
+      "display_date": "Jun 2019",
+      "title": "Fritz Gallery Summer Show",
+      "venue": "Palm Beach, USA",
+      "description": "Summer Show at the Fritz Gallery.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2019-03",
+      "display_date": "Mar 2019",
+      "title": "Passenger: A Global Journey",
+      "venue": "West Palm Beach, USA",
+      "description": "Group show, Passenger: A Global Journey, at the Sallie & Berton Korman Gallery, Centre for Creative Education.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2018-09",
+      "display_date": "Sep 2018",
+      "title": "Palm Beach Photographic Centre Juried Show",
+      "venue": "Florida, USA",
+      "description": "Juried Members Show at the Palm Beach Photographic Centre.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2018-05",
+      "display_date": "May 2018",
+      "title": "Arts for India Auction",
+      "venue": "London, UK",
+      "description": "Arts for India charity auction at BAFTA.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2017-12",
+      "display_date": "Dec 2017",
+      "title": "Manolis Projects, Art Basel",
+      "venue": "Miami, USA",
+      "description": "Group show at Art Basel, presented by Manolis Projects.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2017-10",
+      "display_date": "Oct 2017",
+      "title": "Floodlight Foundation Group Show",
+      "venue": "London, UK",
+      "description": "Group show at the Floodlight Foundation.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2016-12",
+      "display_date": "Dec 2016",
+      "title": "Manolis Projects, Art Basel",
+      "venue": "Miami, USA",
+      "description": "Group show at Art Basel, presented by Manolis Projects.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2016-11",
+      "display_date": "Nov 2016",
+      "title": "Modern and Contemporary South Asian Art, Bonhams",
+      "venue": "London, UK",
+      "description": "Exhibition of Modern and Contemporary South Asian Art at Bonhams.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2016-04",
+      "display_date": "Apr 2016",
+      "title": "Montreal Art Fair Canada",
+      "venue": "Montreal, Canada",
+      "description": "Montreal Art Fair, presented by Modus Gallery.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2016-04",
+      "display_date": "Apr 2016",
+      "title": "Indixia Art Auction",
+      "venue": "Hong Kong",
+      "description": "Indixia Art Auction at Bonhams.",
+      "source": "wix_live"
+    },
+    {
+      "date": "2016-01",
+      "display_date": "Jan 2016",
+      "title": "London Art Fair",
+      "venue": "London, UK",
+      "description": "London Art Fair, presented by Modus Gallery.",
+      "source": "wix_live"
+    }
+  ]
+}

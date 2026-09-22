@@ -21,17 +21,20 @@
       "live_slug": "competitions/red-competition-2019"
     }
   ],
+  "_media_note": "Every media item has a 'link' field. An empty string means no public URL is known yet -- Shalini can paste one in and rebuild; the build must treat empty as 'no link' and render the item as plain text.",
   "media": [
     {
       "outlet": "Creative Conscious Culture",
       "title": "\"Preserving Decisive Moments\" by Bruce Helander",
       "description": "Feature article profiling her work and the Anglo Indian Christians series.",
+      "link": "",
       "live_slug": "media/arthive-article"
     },
     {
       "outlet": "Buzz TV",
       "title": "Television interview",
       "description": "Television interview segment.",
+      "link": "https://vimeo.com/207419338",
       "embed": "https://player.vimeo.com/video/207419338",
       "live_slug": "media/buzz-tv-interview"
     },
@@ -39,6 +42,7 @@
       "outlet": "Kolkata Heart Beats",
       "title": "Video feature",
       "description": "Video feature on the Kolkata Heart Beats project/exhibition (Cannes, Sep 2019).",
+      "link": "https://www.youtube.com/watch?v=709kzPdH9Mk",
       "embed_youtube": "https://www.youtube.com/embed/709kzPdH9Mk",
       "live_slug": "media/kolkata-heart-beats-media"
     },
@@ -46,6 +50,7 @@
       "outlet": "Manhattan Magazine",
       "title": "Feature, January 2020",
       "description": "Feature, January 2020.",
+      "link": "",
       "live_slug": "media/manhattan-magazine-jan-2020"
     }
   ],

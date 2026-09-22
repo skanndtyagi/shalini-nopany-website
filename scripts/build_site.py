@@ -301,17 +301,41 @@ def build_recognition():
         lis = "".join(render(x) for x in items)
         return f'<div class="rec-block"><h2>{esc(title)}</h2><ul>{lis}</ul></div>'
 
+    def media_item(m):
+        # live_slug is already a stable, URL-safe id ("media/arthive-article") --
+        # reuse its last segment rather than slugifying the title, which contains quotes.
+        media_id = m["live_slug"].rsplit("/", 1)[-1]
+        # Empty link means "no public URL known yet" (see _media_note in recognition.json).
+        # Keep it empty rather than "#" so the modal script can hide the anchor.
+        link = m.get("link") or ""
+        return (
+            f'<li><button type="button" class="media-trigger"'
+            f' data-media-id="{esc(media_id)}" data-media-link="{esc(link)}">'
+            f"<b>{esc(m['outlet'])}</b> &mdash; {esc(m['title'])}<br>{esc(m['description'])}"
+            f"</button></li>"
+        )
+
     awards_html = block("Awards", data["awards"], lambda a: f"<li><b>{esc(a['title'])}</b><br>{esc(a['description'])}</li>")
     comp_html = block("Competitions", data["competitions"], lambda c: f"<li><b>{esc(c['title'])}</b><br>{esc(c['description'])}</li>")
-    media_html = block("Media", data["media"], lambda m: f"<li><b>{esc(m['outlet'])}</b> &mdash; {esc(m['title'])}<br>{esc(m['description'])}</li>")
+    media_html = block("Media", data["media"], media_item)
     coll_html = block("In Collections", data["in_collections"], lambda c: f"<li>{esc(c)}</li>")
+
+    media_modal_html = """      <div id="media-modal" class="media-modal" role="dialog" aria-modal="true" aria-labelledby="media-modal-title" hidden>
+        <div class="media-modal-content">
+          <button class="media-modal-close" type="button" aria-label="Close">&times;</button>
+          <h2 id="media-modal-title" class="media-modal-title"></h2>
+          <div id="media-modal-body" class="media-modal-body"></div>
+          <a id="media-modal-link" class="media-modal-link" href="#" target="_blank" rel="noopener noreferrer">Read full article &rarr;</a>
+        </div>
+      </div>
+"""
 
     body = f"""      <div class="page-head"><h1>Recognition</h1></div>
       {awards_html}
       {comp_html}
       {media_html}
       {coll_html}
-"""
+{media_modal_html}"""
     return layout("recognition.html", "Recognition | Shalini Nopany", "Awards, competitions, media, and collections.", body)
 
 

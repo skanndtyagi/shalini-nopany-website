@@ -152,6 +152,8 @@ button{font-family:inherit;}
 .rec-block li{padding:.75em 0; border-top:1px solid var(--line); font-size:.92rem;}
 .rec-block li b{font-family:var(--serif); font-weight:600; font-size:1rem;}
 .rec-block li .src{display:block; margin-top:.2em; font-size:.78rem; color:var(--dim);}
+.rec-block .media-trigger{display:block; width:100%; text-align:left; border:none; background:none; padding:0; font:inherit; color:inherit; cursor:pointer;}
+.rec-block .media-trigger:hover b{color:var(--accent-dark);}
 
 /* ---------- contact ---------- */
 .contact-card{max-width:40ch; padding:2.4em; background:var(--paper-2); border:1px solid var(--line);}

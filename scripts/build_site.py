@@ -276,12 +276,26 @@ def build_about(manifest):
 def build_exhibitions():
     data = json.loads((CONTENT / "exhibitions.json").read_text())
     rows = []
-    for e in data["exhibitions"]:
+    triggers = []
+    for idx, e in enumerate(data["exhibitions"]):
         upcoming = '<span class="tag-upcoming">Upcoming</span>' if e["date"] >= "2026-01" else ""
+        images = e.get("images", [])
+        # Only shows with a surviving installation photo get a clickable title;
+        # the rest stay plain text (see _images_note in exhibitions.json).
+        if images:
+            title_html = f'<button type="button" class="exh-title-btn" data-lightbox-index="{idx}">{esc(e["title"])}</button>'
+        else:
+            title_html = esc(e["title"])
+        for img in images:
+            triggers.append(
+                f'<button type="button" data-lightbox-index="{idx}"'
+                f' data-thumb="{img.replace("-full.webp", "-thumb.webp")}"'
+                f' data-full="{img}" data-caption="{esc(e["title"])}"></button>'
+            )
         rows.append(f"""<li class="exh-row">
           <span class="exh-date">{esc(e['display_date'])}</span>
           <div>
-            <div class="exh-title">{esc(e['title'])}{upcoming}</div>
+            <div class="exh-title">{title_html}{upcoming}</div>
             <div class="exh-venue">{esc(e['venue'])}</div>
             <div class="exh-desc">{esc(e['description'])}</div>
           </div>
@@ -290,6 +304,7 @@ def build_exhibitions():
       <ul class="exh-list">
         {''.join(rows)}
       </ul>
+      <div id="exhibitions-lightbox-triggers" hidden>{''.join(triggers)}</div>
 """
     return layout("exhibitions.html", "Exhibitions | Shalini Nopany", "Exhibition history: 2016 to 2021, including Cannes, New York, London, Miami and Hong Kong.", body)
 

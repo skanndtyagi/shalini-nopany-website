@@ -25,3 +25,24 @@ for (mid, link), m in zip(triggers, rec["media"]):
 assert len({t[0] for t in triggers}) == len(triggers), "duplicate data-media-id"
 
 print(f"ok: modal + {len(triggers)} media triggers", [t[0] for t in triggers])
+
+exh = json.loads((b.CONTENT / "exhibitions.json").read_text())["exhibitions"]
+ehtml = b.build_exhibitions()
+
+# A title is a button iff that exhibition has images.
+btn_idx = [int(i) for i in re.findall(r'class="exh-title-btn" data-lightbox-index="(\d+)"', ehtml)]
+assert btn_idx == [i for i, e in enumerate(exh) if e.get("images")], f"wrong clickable titles: {btn_idx}"
+for i, e in enumerate(exh):
+    if not e.get("images"):
+        assert f">{b.esc(e['title'])}<" in ehtml, f"{i}: plain title missing"
+
+# Hidden triggers: one per image, indexed by position in the full exhibitions list.
+lb = re.findall(r'data-lightbox-index="(\d+)" data-thumb="([^"]+)" data-full="([^"]+)"', ehtml)
+want = [(str(i), p.replace("-full.webp", "-thumb.webp"), p) for i, e in enumerate(exh) for p in e.get("images", [])]
+assert lb == want, f"trigger mismatch: {lb[:3]} != {want[:3]}"
+for _, thumb, full in lb:
+    for p in (thumb, full):
+        assert (b.IMAGES_WEB / p.split("/assets/images/")[1]).exists(), f"missing asset {p}"
+assert ehtml.count('id="exhibitions-lightbox-triggers"') == 1, "trigger container missing/duplicated"
+
+print(f"ok: {len(btn_idx)} clickable exhibitions, {len(lb)} lightbox triggers, assets on disk")

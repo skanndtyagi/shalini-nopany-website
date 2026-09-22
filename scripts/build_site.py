@@ -304,6 +304,7 @@ def build_exhibitions():
       <ul class="exh-list">
         {''.join(rows)}
       </ul>
+      <!-- Lightbox triggers: all 24 images from all 10 exhibitions. Navigation across exhibitions is possible (filmstrip is page-wide, not per-exhibition). -->
       <div id="exhibitions-lightbox-triggers" hidden>{''.join(triggers)}</div>
 
       <div class="lightbox">

@@ -120,13 +120,19 @@
     title.textContent = trigger.querySelector('b').textContent;
     var mediaLink = trigger.getAttribute('data-media-link');
     body.textContent = 'Article content loading...'; // Placeholder
+    modal.removeAttribute('hidden');
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
+    closeBtn.focus();
 
     // Handle empty link: hide the anchor if no link
     if (mediaLink) {
-      link.href = mediaLink;
-      link.hidden = false;
+      if (mediaLink.match(/^https?:\/\//)) {
+        link.href = mediaLink;
+        link.hidden = false;
+      } else {
+        link.hidden = true;
+      }
     } else {
       link.hidden = true;
     }
@@ -134,6 +140,7 @@
 
   function close() {
     modal.classList.remove('open');
+    modal.setAttribute('hidden', '');
     document.body.style.overflow = '';
   }
 

@@ -39,7 +39,8 @@
   var closeBtn = lightbox.querySelector('.lightbox-close');
   var prevBtn = lightbox.querySelector('.lightbox-arrow.prev');
   var nextBtn = lightbox.querySelector('.lightbox-arrow.next');
-  var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index]'));
+  // [data-full] excludes the exhibition title buttons, which share the index but carry no image.
+  var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index][data-full]'));
   var current = 0;
 
   function buildFilmstrip(){
@@ -153,5 +154,18 @@
   document.addEventListener('keydown', function(e) {
     if (!modal.classList.contains('open')) return;
     if (e.key === 'Escape') close();
+  });
+})();
+
+// Exhibition titles open the lightbox on that show's first photo. The index lives on the
+// button (position in the exhibitions list, not among the buttons), so read it, don't count.
+(function(){
+  Array.prototype.forEach.call(document.querySelectorAll('.exh-title-btn'), function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      var i = btn.getAttribute('data-lightbox-index');
+      var first = document.querySelector('[data-lightbox-index="' + i + '"][data-full]');
+      if (first) first.click();
+    });
   });
 })();

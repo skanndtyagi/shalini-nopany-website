@@ -39,7 +39,8 @@
   var closeBtn = lightbox.querySelector('.lightbox-close');
   var prevBtn = lightbox.querySelector('.lightbox-arrow.prev');
   var nextBtn = lightbox.querySelector('.lightbox-arrow.next');
-  var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index]'));
+  // [data-full] excludes the exhibition title buttons, which share the index but carry no image.
+  var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox-index][data-full]'));
   var current = 0;
 
   function buildFilmstrip(){
@@ -102,5 +103,69 @@
     if (e.key === 'Escape') close();
     if (e.key === 'ArrowLeft') show(current - 1);
     if (e.key === 'ArrowRight') show(current + 1);
+  });
+})();
+
+(function(){
+  var modal = document.getElementById('media-modal');
+  if (!modal) return;
+
+  var closeBtn = modal.querySelector('.media-modal-close');
+  var title = modal.querySelector('#media-modal-title');
+  var body = modal.querySelector('#media-modal-body');
+  var link = modal.querySelector('#media-modal-link');
+  var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-media-id]'));
+
+  function open(trigger) {
+    title.textContent = trigger.querySelector('b').textContent;
+    var mediaLink = trigger.getAttribute('data-media-link');
+    body.textContent = 'Article content loading...'; // Placeholder
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    // Handle empty link: hide the anchor if no link
+    if (mediaLink) {
+      link.href = mediaLink;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
+  }
+
+  function close() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  triggers.forEach(function(t) {
+    var mediaLink = t.getAttribute('data-media-link');
+    // Only attach click handler if link is non-empty
+    if (mediaLink) {
+      t.addEventListener('click', function() { open(t); });
+    }
+  });
+
+  closeBtn && closeBtn.addEventListener('click', close);
+
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) close();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (!modal.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+  });
+})();
+
+// Exhibition titles open the lightbox on that show's first photo. The index lives on the
+// button (position in the exhibitions list, not among the buttons), so read it, don't count.
+(function(){
+  Array.prototype.forEach.call(document.querySelectorAll('.exh-title-btn'), function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      var i = btn.getAttribute('data-lightbox-index');
+      var first = document.querySelector('[data-lightbox-index="' + i + '"][data-full]');
+      if (first) first.click();
+    });
   });
 })();

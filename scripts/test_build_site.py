@@ -45,4 +45,10 @@ for _, thumb, full in lb:
         assert (b.IMAGES_WEB / p.split("/assets/images/")[1]).exists(), f"missing asset {p}"
 assert ehtml.count('id="exhibitions-lightbox-triggers"') == 1, "trigger container missing/duplicated"
 
+# site.js bails out unless .lightbox and every part it queries are on the page.
+assert ehtml.count('class="lightbox"') == 1, "lightbox container missing/duplicated"
+for sel in ("lightbox-close", "lightbox-stage", "lightbox-arrow prev", "lightbox-arrow next",
+            "lightbox-caption", "filmstrip"):
+    assert f'"{sel}"' in ehtml, f"lightbox missing .{sel}"
+
 print(f"ok: {len(btn_idx)} clickable exhibitions, {len(lb)} lightbox triggers, assets on disk")

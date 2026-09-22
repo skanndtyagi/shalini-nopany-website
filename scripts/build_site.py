@@ -305,6 +305,17 @@ def build_exhibitions():
         {''.join(rows)}
       </ul>
       <div id="exhibitions-lightbox-triggers" hidden>{''.join(triggers)}</div>
+
+      <div class="lightbox">
+        <button class="lightbox-close" aria-label="Close">&times;</button>
+        <div class="lightbox-stage">
+          <button class="lightbox-arrow prev" aria-label="Previous">&#8249;</button>
+          <img src="" alt="">
+          <button class="lightbox-arrow next" aria-label="Next">&#8250;</button>
+        </div>
+        <div class="lightbox-caption"></div>
+        <div class="filmstrip"></div>
+      </div>
 """
     return layout("exhibitions.html", "Exhibitions | Shalini Nopany", "Exhibition history: 2016 to 2021, including Cannes, New York, London, Miami and Hong Kong.", body)
 

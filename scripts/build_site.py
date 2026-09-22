@@ -333,6 +333,9 @@ def build_contact():
 
 
 def main():
+    gitignore_content = None
+    if (OUT / ".gitignore").exists():
+        gitignore_content = (OUT / ".gitignore").read_text()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "assets" / "css").mkdir(parents=True)
@@ -370,6 +373,9 @@ def main():
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n'
     )
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")
+
+    if gitignore_content is not None:
+        (OUT / ".gitignore").write_text(gitignore_content)
 
     print("Built site at", OUT)
     for p in sorted(OUT.rglob("*.html")):

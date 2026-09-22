@@ -7,7 +7,8 @@
       "title": "Coral Springs Museum of Art",
       "venue": "Coral Springs, USA",
       "description": "Exhibition at the Coral Springs Museum of Art.",
-      "source": "old_backup_only"
+      "source": "old_backup_only",
+      "images": []
     },
     {
       "date": "2020-02",
@@ -15,7 +16,10 @@
       "title": "Indixia Show",
       "venue": "New York, USA",
       "description": "Group show at the Sundaram Tagore Gallery.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/indixia-show-2020/shalini-nopany-indixia-show-2020-01-full.webp"
+      ]
     },
     {
       "date": "2019-11",
@@ -23,7 +27,8 @@
       "title": "Coral Springs City Hall Group Show",
       "venue": "Coral Springs, USA",
       "description": "Group show at Coral Springs City Hall.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": []
     },
     {
       "date": "2019-09",
@@ -31,7 +36,8 @@
       "title": "Kolkata Heart Beats — solo show",
       "venue": "Cannes, France",
       "description": "Solo show, Kolkata Heart Beats, at Studio Sabralon.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": []
     },
     {
       "date": "2019-08",
@@ -39,7 +45,13 @@
       "title": "Palm Beach Photographic Centre Juried Show",
       "venue": "Florida, USA",
       "description": "Juried Member's Show at the Palm Beach Photographic Centre.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/palm-beach-photographic-2019/shalini-nopany-palm-beach-photographic-2019-01-full.webp",
+        "/assets/images/exhibitions/palm-beach-photographic-2019/shalini-nopany-palm-beach-photographic-2019-02-full.webp",
+        "/assets/images/exhibitions/palm-beach-photographic-2019/shalini-nopany-palm-beach-photographic-2019-03-full.webp",
+        "/assets/images/exhibitions/palm-beach-photographic-2019/shalini-nopany-palm-beach-photographic-2019-04-full.webp"
+      ]
     },
     {
       "date": "2019-06",
@@ -47,7 +59,13 @@
       "title": "Fritz Gallery Summer Show",
       "venue": "Palm Beach, USA",
       "description": "Summer Show at the Fritz Gallery.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/fritz-gallery-2019/shalini-nopany-fritz-gallery-2019-01-full.webp",
+        "/assets/images/exhibitions/fritz-gallery-2019/shalini-nopany-fritz-gallery-2019-02-full.webp",
+        "/assets/images/exhibitions/fritz-gallery-2019/shalini-nopany-fritz-gallery-2019-03-full.webp",
+        "/assets/images/exhibitions/fritz-gallery-2019/shalini-nopany-fritz-gallery-2019-04-full.webp"
+      ]
     },
     {
       "date": "2019-03",
@@ -55,7 +73,16 @@
       "title": "Passenger: A Global Journey",
       "venue": "West Palm Beach, USA",
       "description": "Group show, Passenger: A Global Journey, at the Sallie & Berton Korman Gallery, Centre for Creative Education.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-01-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-02-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-03-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-04-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-05-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-06-full.webp",
+        "/assets/images/exhibitions/korman-gallery-2019/shalini-nopany-korman-gallery-2019-07-full.webp"
+      ]
     },
     {
       "date": "2018-09",
@@ -63,7 +90,10 @@
       "title": "Palm Beach Photographic Centre Juried Show",
       "venue": "Florida, USA",
       "description": "Juried Members Show at the Palm Beach Photographic Centre.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/palm-beach-photographic-2018/shalini-nopany-palm-beach-photographic-2018-01-full.webp"
+      ]
     },
     {
       "date": "2018-05",
@@ -71,7 +101,8 @@
       "title": "Arts for India Auction",
       "venue": "London, UK",
       "description": "Arts for India charity auction at BAFTA.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": []
     },
     {
       "date": "2017-12",
@@ -79,7 +110,10 @@
       "title": "Manolis Projects, Art Basel",
       "venue": "Miami, USA",
       "description": "Group show at Art Basel, presented by Manolis Projects.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/manolis-projects-2017/shalini-nopany-manolis-projects-2017-01-full.webp"
+      ]
     },
     {
       "date": "2017-10",
@@ -87,7 +121,10 @@
       "title": "Floodlight Foundation Group Show",
       "venue": "London, UK",
       "description": "Group show at the Floodlight Foundation.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/floodlight-foundation-2017/shalini-nopany-floodlight-foundation-2017-01-full.webp"
+      ]
     },
     {
       "date": "2016-12",
@@ -95,7 +132,11 @@
       "title": "Manolis Projects, Art Basel",
       "venue": "Miami, USA",
       "description": "Group show at Art Basel, presented by Manolis Projects.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/manolis-projects-2016/shalini-nopany-manolis-projects-2016-01-full.webp",
+        "/assets/images/exhibitions/manolis-projects-2016/shalini-nopany-manolis-projects-2016-02-full.webp"
+      ]
     },
     {
       "date": "2016-11",
@@ -103,7 +144,11 @@
       "title": "Modern and Contemporary South Asian Art, Bonhams",
       "venue": "London, UK",
       "description": "Exhibition of Modern and Contemporary South Asian Art at Bonhams.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/bonhams-2016/shalini-nopany-bonhams-2016-01-full.webp",
+        "/assets/images/exhibitions/bonhams-2016/shalini-nopany-bonhams-2016-02-full.webp"
+      ]
     },
     {
       "date": "2016-04",
@@ -111,7 +156,8 @@
       "title": "Montreal Art Fair Canada",
       "venue": "Montreal, Canada",
       "description": "Montreal Art Fair, presented by Modus Gallery.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": []
     },
     {
       "date": "2016-04",
@@ -119,7 +165,8 @@
       "title": "Indixia Art Auction",
       "venue": "Hong Kong",
       "description": "Indixia Art Auction at Bonhams.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": []
     },
     {
       "date": "2016-01",
@@ -127,7 +174,11 @@
       "title": "London Art Fair",
       "venue": "London, UK",
       "description": "London Art Fair, presented by Modus Gallery.",
-      "source": "wix_live"
+      "source": "wix_live",
+      "images": [
+        "/assets/images/exhibitions/london-art-fair-2016/shalini-nopany-london-art-fair-2016-01-full.webp"
+      ]
     }
-  ]
+  ],
+  "_images_note": "Every exhibition has an 'images' array of web-root-absolute WebP paths (1800px-max '-full' variants; swap '-full.webp' for '-thumb.webp' for the 700px-max variant, which always exists alongside). An empty array means no installation photo survives for that show -- the build must render those exhibitions as plain, non-clickable rows. Sources are the archived pre-Wix site's exhibition detail pages (the '( View Image )' links on its exhibitions.html); the white letterboxing baked into those 1920x930 banner JPEGs is cropped off before conversion, same as the portfolio pipeline."
 }

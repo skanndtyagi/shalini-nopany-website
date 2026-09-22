@@ -353,6 +353,7 @@ def main():
         shutil.copytree(src_dir, dst_dir)
 
     shutil.copytree(IMAGES_WEB / "about", OUT / "assets" / "images" / "about")
+    shutil.copytree(IMAGES_WEB / "exhibitions", OUT / "assets" / "images" / "exhibitions")
 
     (OUT / "index.html").write_text(build_home(manifest))
     (OUT / "portfolio.html").write_text(build_portfolio_hub(manifest))

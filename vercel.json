@@ -1,8 +1,17 @@
 {
   "outputDirectory": "site",
-  "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/((?!google[^/]*).+)\\.html",
+      "destination": "/$1",
+      "permanent": true
+    },
     {
       "source": "/:path*",
       "has": [
@@ -54,8 +63,8 @@
   ],
   "rewrites": [
     {
-      "source": "/google1186b3ffc98de703.html",
-      "destination": "/google1186b3ffc98de703"
+      "source": "/((?!.*\\.).+)",
+      "destination": "/$1.html"
     }
   ]
 }

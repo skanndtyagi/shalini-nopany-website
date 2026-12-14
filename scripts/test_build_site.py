@@ -73,8 +73,7 @@ for ext, mime in (("avif", "image/avif"), ("webp", "image/webp")):
     assert len(re.findall(rf'<source type="{mime}" srcset="[^"]+-320\.{ext} 320w, [^"]+-640\.{ext} 640w', home)) == 10
 assert "background-image:url('data:image/webp;base64," in home, "blurred placeholder missing"
 assert 'viewport-fit=cover' in home and 'class="site-footer"' in home
-# the three albums shown twice are labelled with their plate numbers
-assert len(re.findall(r'class="tile-sub">Plate \d+<', home)) == 6, "repeat tiles should carry plate numbers"
+assert "tile-sub" not in home, "no plate labels under album names"
 
 hub = b.build_portfolio_hub(manifest)
 assert hub.count("tile-hero") == 1 and hub.count('<a class="tile') == 7

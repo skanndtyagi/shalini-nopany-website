@@ -366,9 +366,8 @@ def build_home(manifest):
         if slug in extra_second:
             picks.append((slug, extra_second[slug], data["title"]))
 
-    # Albums that appear twice are labelled with their plate number so the repeats read as different photos.
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", slug, idx, label, SIZES_GRID, tload(i), sub=f"Plate {idx}" if slug in extra_second else "")
+        tile(f"/portfolio/{slug}.html", slug, idx, label, SIZES_GRID, tload(i))
         for i, (slug, idx, label) in enumerate(picks)
     )
     body = f"""      <h1 class="tagline">Street and documentary photography by Shalini Nopany — Kolkata, New York, Cannes, Hong Kong.</h1>

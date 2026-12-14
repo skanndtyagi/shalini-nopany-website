@@ -1,0 +1,11 @@
+{
+  "outputDirectory": "site",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "shalininopany.com" }],
+      "destination": "https://www.shalininopany.com/:path*",
+      "permanent": true
+    }
+  ]
+}

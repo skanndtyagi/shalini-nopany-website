@@ -22,9 +22,14 @@
   if (!banner || !acceptBtn) return;
   var dismissed = false;
   try { dismissed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var root = document.documentElement;
+  // Reserve the banner's height so it never covers the sidebar footer or page bottom.
+  function reserve(){ root.style.setProperty('--banner-h', banner.hidden ? '0px' : banner.offsetHeight + 'px'); }
   if (!dismissed) banner.hidden = false;
+  reserve();
+  window.addEventListener('resize', reserve); window.addEventListener('load', reserve);
   acceptBtn.addEventListener('click', function(){
-    banner.hidden = true;
+    banner.hidden = true; reserve();
     try { localStorage.setItem(KEY, '1'); } catch (e) {}
   });
 })();

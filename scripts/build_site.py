@@ -122,7 +122,7 @@ def layout(active, title, description, body_html, extra_head="", og_image=None):
   </div>
 </div>
 <div class="cookie-banner" id="cookie-banner" hidden>
-  <p>This site uses a small amount of local storage to remember this preference, and may use basic, privacy-respecting analytics to understand site traffic. No data is sold or shared with third parties.</p>
+  <p>Uses local storage to remember this choice, and may use basic, privacy-respecting analytics.<span class="cb-extra"> Nothing is sold or shared.</span></p>
   <button type="button" id="cookie-accept">Got it</button>
 </div>
 <script src="/assets/js/site.js"></script>
@@ -204,7 +204,7 @@ def build_category(slug, data):
         <button class="lightbox-close" aria-label="Close">&times;</button>
         <div class="lightbox-stage">
           <button class="lightbox-arrow prev" aria-label="Previous">&#8249;</button>
-          <img src="" alt="">
+          <img alt="">
           <button class="lightbox-arrow next" aria-label="Next">&#8250;</button>
         </div>
         <div class="lightbox-caption"></div>
@@ -311,7 +311,7 @@ def build_exhibitions():
         <button class="lightbox-close" aria-label="Close">&times;</button>
         <div class="lightbox-stage">
           <button class="lightbox-arrow prev" aria-label="Previous">&#8249;</button>
-          <img src="" alt="">
+          <img alt="">
           <button class="lightbox-arrow next" aria-label="Next">&#8250;</button>
         </div>
         <div class="lightbox-caption"></div>

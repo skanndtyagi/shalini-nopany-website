@@ -87,6 +87,10 @@ body.lock{overflow:hidden;}
 }
 .tile:active, .thumb-grid button:active, .next-card:active{transform:scale(.98);}
 .grid .tile{aspect-ratio:1/1;}
+/* Seven albums: the first is a hero so 2, 3 and 4 columns all end on a full row. */
+.grid .tile:first-child{grid-column:1/-1; aspect-ratio:3/2;}
+@media (min-width: 768px){ .grid .tile:first-child{aspect-ratio:2/1;} }
+@media (min-width: 1180px){ .grid .tile:first-child{grid-column:span 2;} }
 .cat-grid .tile{aspect-ratio:4/3;}
 .cat-grid .tile-hero{grid-column:1/-1; aspect-ratio:3/2;}
 @media (min-width: 768px){ .cat-grid .tile-hero{aspect-ratio:2/1;} }

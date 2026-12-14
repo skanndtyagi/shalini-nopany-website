@@ -62,7 +62,7 @@ print(f"ok: {len(btn_idx)} clickable exhibitions, {len(lb)} lightbox triggers, a
 manifest = b.load_manifest()
 home = b.build_home(manifest)
 imgs = re.findall(r"<img [^>]*>", home)
-assert len(imgs) == 10, f"home should have 10 tiles, got {len(imgs)}"
+assert len(imgs) == 7, f"home should have one tile per album (7), got {len(imgs)}"
 for i, tag in enumerate(imgs):
     assert re.search(r' width="\d+" height="\d+"', tag), f"tile {i}: no width/height"
     assert ('fetchpriority="high"' in tag) == (i < 2), f"tile {i}: fetchpriority"
@@ -70,7 +70,7 @@ for i, tag in enumerate(imgs):
     assert ('loading="lazy"' in tag) == (i >= 4), f"tile {i}: lazy"
     assert 'decoding="async"' in tag
 for ext, mime in (("avif", "image/avif"), ("webp", "image/webp")):
-    assert len(re.findall(rf'<source type="{mime}" srcset="[^"]+-320\.{ext} 320w, [^"]+-640\.{ext} 640w', home)) == 10
+    assert len(re.findall(rf'<source type="{mime}" srcset="[^"]+-320\.{ext} 320w, [^"]+-640\.{ext} 640w', home)) == 7
 assert "background-image:url('data:image/webp;base64," in home, "blurred placeholder missing"
 assert 'viewport-fit=cover' in home and 'class="site-footer"' in home
 assert "tile-sub" not in home, "no plate labels under album names"

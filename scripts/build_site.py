@@ -359,15 +359,12 @@ def tile(href, slug, idx, label, sizes, load="lazy", sub="", cls="", pick=640):
 def build_home(manifest):
     picks = []
     order = ["anglo-indian-christians", "gaia", "rest-in-motion", "emotions", "old-kolkata", "moments", "park-circus"]
-    extra_second = {"emotions": 15, "moments": 10, "gaia": 8}
-    for slug in order:
+    for slug in order:  # one tile per album
         data = manifest[slug]
         picks.append((slug, data["cover_index"], data["title"]))
-        if slug in extra_second:
-            picks.append((slug, extra_second[slug], data["title"]))
 
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", slug, idx, label, SIZES_GRID, tload(i))
+        tile(f"/portfolio/{slug}.html", slug, idx, label, SIZES_WIDE if i == 0 else SIZES_GRID, tload(i), pick=1200 if i == 0 else 640)
         for i, (slug, idx, label) in enumerate(picks)
     )
     body = f"""      <h1 class="tagline">Street and documentary photography by Shalini Nopany — Kolkata, New York, Cannes, Hong Kong.</h1>

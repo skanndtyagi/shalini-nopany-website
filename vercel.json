@@ -8,7 +8,7 @@
       "permanent": true
     },
     {
-      "source": "/((?!google[^/]*).+)\\.html",
+      "source": "/((?!google)[A-Za-z0-9_-][A-Za-z0-9_/-]*)\\.html",
       "destination": "/$1",
       "permanent": true
     },

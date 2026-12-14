@@ -881,6 +881,8 @@ def main():
     shutil.copy(ROOT / "assets" / "css" / "style.css", OUT / "assets" / "css" / "style.css")
     shutil.copy(ROOT / "assets" / "js" / "site.js", OUT / "assets" / "js" / "site.js")
     shutil.copy(ROOT / "assets" / "favicon.svg", OUT / "assets" / "favicon.svg")
+    for f in CONTENT.glob("google*.html"):  # Search Console ownership verification
+        shutil.copy(f, OUT / f.name)
 
     manifest = load_manifest()
 

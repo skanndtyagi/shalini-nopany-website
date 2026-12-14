@@ -12,6 +12,11 @@ import re
 import shutil
 from pathlib import Path
 
+try:
+    from PIL import Image
+except ImportError:  # width/height attrs are a nicety; build works without Pillow
+    Image = None
+
 ROOT = Path("/Users/skanndtyagi/Library/Mobile Documents/com~apple~CloudDocs/01-projects/claude-cowork/mould-innovation/shalini-nopany-website")
 CONTENT = ROOT / "content"
 IMAGES_WEB = ROOT / "images" / "web"
@@ -30,6 +35,115 @@ SITE_TITLE = "Shalini Nopany"
 SITE_TAGLINE = "Photographer — Kolkata, India"
 SITE_URL = "https://www.shalininopany.com"
 DEFAULT_OG_IMAGE = "/assets/images/portfolio/anglo-indian-christians/shalini-nopany-anglo-indian-christians-01-full.webp"
+
+
+PERSON_ID = f"{SITE_URL}/#person"
+WEBSITE_ID = f"{SITE_URL}/#website"
+EMAIL = "info@shalininopany.com"
+AI_BOTS = [
+    "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+    "anthropic-ai", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended",
+    "CCBot", "Meta-ExternalAgent", "Amazonbot", "cohere-ai", "DuckAssistBot", "MistralAI-User",
+]
+
+_dims = {}
+
+
+def dims(src):
+    """(w, h) of a /assets/images/... file, or None. Used for width/height attrs (CLS) and og:image size."""
+    if src not in _dims:
+        rel = src[len("/assets/images/"):]
+        if rel.startswith("portfolio/"):
+            rel = rel[len("portfolio/"):]
+        try:
+            with Image.open(IMAGES_WEB / rel) as im:
+                _dims[src] = im.size
+        except Exception:
+            _dims[src] = None
+    return _dims[src]
+
+
+def wh(src):
+    d = dims(src)
+    return f' width="{d[0]}" height="{d[1]}"' if d else ""
+
+
+def clean_url(path):
+    """/about.html -> /about ; /index.html -> / ; (Vercel cleanUrls serves these)."""
+    path = re.sub(r"\.html$", "", path)
+    return "/" if path in ("/index", "") else path
+
+
+def clean_links(html):
+    return re.sub(r'href="(/[\w/-]*)\.html"', lambda m: f'href="{clean_url(m.group(1))}"', html)
+
+
+def jsonld(*nodes):
+    return "".join(
+        '<script type="application/ld+json">' + json.dumps(n, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>\n"
+        for n in nodes
+    )
+
+
+def breadcrumbs(*trail):
+    """trail: (name, path) pairs after Home."""
+    items = [("Home", "/")] + list(trail)
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": n, "item": SITE_URL + (p if p != "/" else "/")}
+            for i, (n, p) in enumerate(items, 1)
+        ],
+    }
+
+
+def person_node(full=True):
+    if not full:
+        return {"@id": PERSON_ID}
+    rec = json.loads((CONTENT / "recognition.json").read_text())
+    return {
+        "@type": "Person",
+        "@id": PERSON_ID,
+        "name": "Shalini Nopany",
+        "url": SITE_URL + "/",
+        "jobTitle": "Photographer",
+        "description": "Kolkata-based photographer working in black-and-white and color across street, documentary and fine-art portraiture.",
+        "image": SITE_URL + "/assets/images/about/shalini-nopany-portrait-full.webp",
+        "email": EMAIL,
+        "homeLocation": {"@type": "Place", "name": "Kolkata, India"},
+        "address": {"@type": "PostalAddress", "addressLocality": "Kolkata", "addressCountry": "IN"},
+        "knowsAbout": ["Street photography", "Documentary photography", "Fine-art portraiture",
+                       "Black-and-white photography", "Kolkata", "Anglo-Indian community"],
+        "alumniOf": [
+            {"@type": "CollegeOrUniversity", "name": "Lady Shri Ram College, New Delhi"},
+            {"@type": "CollegeOrUniversity", "name": "University of Pittsburgh"},
+        ],
+        "award": [a["description"] for a in rec["awards"]] + [c["description"] for c in rec["competitions"]],
+    }
+
+
+def website_node():
+    return {
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        "url": SITE_URL + "/",
+        "name": "Shalini Nopany",
+        "description": "Portfolio of Kolkata street and documentary photographer Shalini Nopany.",
+        "inLanguage": "en",
+        "publisher": {"@id": PERSON_ID},
+    }
+
+
+def first_sentence(text):
+    m = re.match(r"(.+?[.!?])(\s|$)", text.strip())
+    return m.group(1) if m else text.strip()
+
+
+def trim(text, n=158):
+    if len(text) <= n:
+        return text
+    return text[: n - 1].rsplit(" ", 1)[0].rstrip(",;:—- ") + "…"
 
 
 def esc(s):
@@ -65,34 +179,50 @@ def img_full(slug, index):
     return f"/assets/images/portfolio/{slug}/shalini-nopany-{slug}-{index:02d}-full.webp"
 
 
-def layout(active, title, description, body_html, extra_head="", og_image=None):
+def layout(active, title, description, body_html, extra_head="", og_image=None, path=None, noindex=False, og_alt=None):
     nav_items = []
     for href, label in NAV:
         current = ' aria-current="page"' if href == active else ""
         nav_items.append(f'<li><a href="/{href}"{current}>{label}</a></li>')
-    canonical = f"{SITE_URL}/{active}" if active != "index.html" else f"{SITE_URL}/"
-    og_img_url = SITE_URL + (og_image or DEFAULT_OG_IMAGE)
+    path = path if path is not None else clean_url("/" + active)
+    canonical = SITE_URL + path
+    og_src = og_image or DEFAULT_OG_IMAGE
+    og_img_url = SITE_URL + og_src
+    og_alt = og_alt or "Photograph by Shalini Nopany"
+    d = dims(og_src)
+    og_size = f'\n<meta property="og:image:width" content="{d[0]}">\n<meta property="og:image:height" content="{d[1]}">' if d else ""
+    if noindex:
+        robots = '<meta name="robots" content="noindex,follow">'
+        canon_tag = ""
+    else:
+        robots = '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">'
+        canon_tag = f'<link rel="canonical" href="{canonical}">'
     year = datetime.date.today().year
-    return f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
-<link rel="canonical" href="{canonical}">
+{robots}
+{canon_tag}
+<meta name="author" content="Shalini Nopany">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <meta name="theme-color" content="#4b3f2f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shalini Nopany">
+<meta property="og:locale" content="en_IN">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{og_img_url}">
+<meta property="og:image" content="{og_img_url}">{og_size}
+<meta property="og:image:alt" content="{esc(og_alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{og_img_url}">
+<meta name="twitter:image:alt" content="{esc(og_alt)}">
 <link rel="stylesheet" href="/assets/css/style.css">
 {extra_head}
 </head>
@@ -129,11 +259,13 @@ def layout(active, title, description, body_html, extra_head="", og_image=None):
 </body>
 </html>
 """
+    return clean_links(page)
 
 
-def tile(href, img_src, label):
+def tile(href, img_src, label, eager=False):
+    load = ' fetchpriority="high"' if eager else ' loading="lazy"'
     return f"""<a class="tile" href="{href}">
-      <img src="{img_src}" alt="{esc(label)}" loading="lazy">
+      <img src="{img_src}" alt="{esc(label)} — photo series by Shalini Nopany"{wh(img_src)}{load}>
       <span class="tile-overlay"><span class="tile-label">{esc(label)}</span></span>
     </a>"""
 
@@ -149,32 +281,67 @@ def build_home(manifest):
             picks.append((slug, extra_second[slug], data["title"]))
 
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", img_thumb(slug, idx), label) for slug, idx, label in picks
+        tile(f"/portfolio/{slug}.html", img_thumb(slug, idx), label, eager=i < 3) for i, (slug, idx, label) in enumerate(picks)
     )
-    body = f"""      <p class="tagline">Street and documentary photography by Shalini Nopany — Kolkata, New York, Cannes, Hong Kong.</p>
+    body = f"""      <h1 class="tagline">Street and documentary photography by Shalini Nopany — Kolkata, New York, Cannes, Hong Kong.</h1>
       <div class="grid">
     {tiles}
       </div>
 """
-    return layout("index.html", "Shalini Nopany | Photographer", "Street and documentary photography by Shalini Nopany, based in Kolkata, India.", body)
+    return layout(
+        "index.html",
+        "Shalini Nopany — Street & Documentary Photographer in Kolkata",
+        "Kolkata street and documentary photographer Shalini Nopany. Seven photo series, exhibited in Cannes, New York, London, Miami and Hong Kong.",
+        body,
+        extra_head=jsonld({"@context": "https://schema.org", "@graph": [website_node(), person_node()]}),
+        og_alt="Photograph from the Anglo Indian Christians series by Shalini Nopany",
+    )
 
 
 def build_portfolio_hub(manifest):
     order = ["anglo-indian-christians", "old-kolkata", "moments", "park-circus", "rest-in-motion", "gaia", "emotions"]
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", img_thumb(slug, manifest[slug]["cover_index"]), manifest[slug]["title"])
-        for slug in order
+        tile(f"/portfolio/{slug}.html", img_thumb(slug, manifest[slug]["cover_index"]), manifest[slug]["title"], eager=i < 3)
+        for i, slug in enumerate(order)
     )
-    body = f"""      <div class="page-head"><h1>Portfolio</h1><p class="dek">Seven bodies of work.</p></div>
+    body = f"""      <div class="page-head"><h1>Photography Portfolio</h1><p class="dek">Seven bodies of work by Kolkata street and documentary photographer Shalini Nopany.</p></div>
       <div class="cat-grid">
     {tiles}
       </div>
 """
-    return layout("portfolio.html", "Portfolio | Shalini Nopany", "Seven bodies of work by photographer Shalini Nopany.", body)
+    ld = [
+        breadcrumbs(("Portfolio", "/portfolio")),
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "@id": f"{SITE_URL}/portfolio#page",
+            "url": f"{SITE_URL}/portfolio",
+            "name": "Photography Portfolio — Shalini Nopany",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "about": {"@id": PERSON_ID},
+            "mainEntity": {
+                "@type": "ItemList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i, "name": manifest[slug]["title"], "url": f"{SITE_URL}/portfolio/{slug}"}
+                    for i, slug in enumerate(order, 1)
+                ],
+            },
+        },
+    ]
+    return layout(
+        "portfolio.html",
+        "Photography Portfolio — 7 Series | Shalini Nopany",
+        "Seven photo series by Shalini Nopany: Anglo Indian Christians, Old But Not Forgotten, Moments, Park Circus, Rest in Motion, Gaia and Emotions.",
+        body,
+        extra_head=jsonld(*ld),
+    )
 
 
 def build_category(slug, data):
     images = data["images"]
+    facts = {d["label"]: d["text"] for d in data.get("details", [])}
+    facts.setdefault("Location", "Kolkata")
+    facts.setdefault("Date", "")
     thumbs = []
     triggers = []
     for item in images:
@@ -183,8 +350,10 @@ def build_category(slug, data):
         full_src = img_full(slug, idx)
         real_title = (item.get("title") or "").strip()
         cap = real_title if real_title else f"{data['title']}, plate {idx:02d} of {data['count']}"
+        alt = real_title if real_title else f"{data['title']} series by Shalini Nopany — photograph {idx} of {data['count']}, {facts['Location']}, {facts['Date']}"
+        load = ' fetchpriority="high"' if idx <= 4 else ' loading="lazy"'
         thumbs.append(f"""<button type="button" data-lightbox-index="{idx-1}" data-full="{full_src}" data-thumb="{thumb_src}" data-caption="{esc(cap)}">
-          <img src="{thumb_src}" alt="{esc(cap)}" loading="lazy">
+          <img src="{thumb_src}" alt="{esc(alt)}"{wh(thumb_src)}{load}>
         </button>""")
 
     details_html = "".join(
@@ -211,7 +380,50 @@ def build_category(slug, data):
         <div class="filmstrip"></div>
       </div>
 """
-    return layout("portfolio.html", f"{data['title']} | Shalini Nopany", data["description"][:160], body, og_image=img_full(slug, data["cover_index"]))
+    path = f"/portfolio/{slug}"
+    desc = trim(f"{data['title']}, a {facts['Date']} photo series by Shalini Nopany ({facts['Location']}). {first_sentence(data['description'])}")
+    cover = img_full(slug, data["cover_index"])
+    image_objs = []
+    for item in images:
+        idx = item["index"]
+        t = (item.get("title") or "").strip() or f"{data['title']}, photograph {idx} of {data['count']}, by Shalini Nopany"
+        image_objs.append({
+            "@type": "ImageObject",
+            "contentUrl": SITE_URL + img_full(slug, idx),
+            "thumbnailUrl": SITE_URL + img_thumb(slug, idx),
+            "name": t,
+            "caption": t,
+            "creator": {"@id": PERSON_ID},
+            "creditText": "Shalini Nopany",
+            "copyrightNotice": "© Shalini Nopany",
+            "acquireLicensePage": f"{SITE_URL}/contact",
+            **({"width": dims(img_full(slug, idx))[0], "height": dims(img_full(slug, idx))[1]} if dims(img_full(slug, idx)) else {}),
+        })
+    gallery = {
+        "@context": "https://schema.org",
+        "@type": "ImageGallery",
+        "@id": f"{SITE_URL}{path}#gallery",
+        "url": SITE_URL + path,
+        "name": f"{data['title']} — photo series by Shalini Nopany",
+        "description": data["description"],
+        "creator": {"@id": PERSON_ID},
+        "isPartOf": {"@id": WEBSITE_ID},
+        "dateCreated": facts["Date"],
+        "contentLocation": {"@type": "Place", "name": facts["Location"]},
+        "genre": "Street and documentary photography",
+        "numberOfItems": data["count"],
+        "image": image_objs,
+    }
+    return layout(
+        "portfolio.html",
+        f"{data['title']} — Photo Series by Shalini Nopany",
+        desc,
+        body,
+        og_image=cover,
+        path=path,
+        og_alt=f"Photograph from the {data['title']} series by Shalini Nopany",
+        extra_head=jsonld(breadcrumbs(("Portfolio", "/portfolio"), (data["title"], path)), gallery),
+    )
 
 
 def parse_about_md():
@@ -244,6 +456,27 @@ def md_paragraphs(text, lede=False):
     return "\n        ".join(out)
 
 
+def faq_items():
+    """Q&A pairs for the About page + FAQPage schema. Every answer restates facts from content/*.json|md only."""
+    rec = json.loads((CONTENT / "recognition.json").read_text())
+    return [
+        ("Who is Shalini Nopany?",
+         "Shalini Nopany is a photographer based in Kolkata, India, working in black-and-white and color across street, documentary and fine-art portraiture."),
+        ("What does Shalini Nopany photograph?",
+         "Mostly candid street scenes and portraits in Kolkata and on her travels. Themes of motion, emotion and everyday life recur across seven series: "
+         "Anglo Indian Christians, Old But Not Forgotten, Moments, Park Circus, Rest in Motion, Gaia and Emotions."),
+        ("Where has her work been exhibited?",
+         "In galleries and art fairs in Paris, London, Hong Kong, Miami, Cannes and across the United States, including the solo show Kolkata Heart Beats in Cannes (September 2019, Studio Sabralon) "
+         "and Art Basel in Miami with Manolis Projects (2016 and 2017)."),
+        ("Has Shalini Nopany won any awards?",
+         " ".join([a["description"] for a in rec["awards"]] + [c["description"] for c in rec["competitions"]])),
+        ("What is the Anglo Indian Christians series?",
+         "A portrait series made in Calcutta (Kolkata), shown in 2021. Shalini grew up with an Anglo Indian nanny, and through her met and photographed many Anglo Indian families who welcomed her into their homes."),
+        ("How can I contact Shalini Nopany?",
+         f"By email at {EMAIL}."),
+    ]
+
+
 def build_about(manifest):
     bio, sections = parse_about_md()
     artist_statement = sections.get("Artist's Statement", "")
@@ -253,7 +486,7 @@ def build_about(manifest):
 
     body = f"""      <div class="page-head"><h1>About</h1></div>
       <figure class="about-portrait">
-        <img src="/assets/images/about/shalini-nopany-portrait-thumb.webp" alt="Portrait of Shalini Nopany">
+        <img src="/assets/images/about/shalini-nopany-portrait-thumb.webp" alt="Portrait of photographer Shalini Nopany"{wh("/assets/images/about/shalini-nopany-portrait-thumb.webp")} fetchpriority="high">
         <figcaption>Shalini Nopany</figcaption>
       </figure>
       <div class="prose">
@@ -269,8 +502,40 @@ def build_about(manifest):
         <h2>Artist's Statement</h2>
         {md_paragraphs(artist_statement)}
       </div>
+
+      <div class="prose faq">
+        <h2>Frequently asked questions</h2>
+        {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq_items())}
+      </div>
 """
-    return layout("about.html", "About | Shalini Nopany", "Biography and artist's statement.", body, og_image="/assets/images/about/shalini-nopany-portrait-full.webp")
+    ld = [
+        breadcrumbs(("About", "/about")),
+        {
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            "@id": f"{SITE_URL}/about#page",
+            "url": f"{SITE_URL}/about",
+            "name": "About Shalini Nopany",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "mainEntity": person_node(),
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq_items()
+            ],
+        },
+    ]
+    return layout(
+        "about.html",
+        "About Shalini Nopany — Photographer Biography & Statement",
+        "Shalini Nopany is a Kolkata-based photographer working in street, documentary and fine-art portraiture, exhibited in Paris, London, Hong Kong, Miami and Cannes.",
+        body,
+        og_image="/assets/images/about/shalini-nopany-portrait-full.webp",
+        og_alt="Portrait of photographer Shalini Nopany",
+        extra_head=jsonld(*ld),
+    )
 
 
 def build_exhibitions():
@@ -318,7 +583,39 @@ def build_exhibitions():
         <div class="filmstrip"></div>
       </div>
 """
-    return layout("exhibitions.html", "Exhibitions | Shalini Nopany", "Exhibition history: 2016 to 2021, including Cannes, New York, London, Miami and Hong Kong.", body)
+    events = [
+        {
+            "@type": "ExhibitionEvent",
+            "name": e["title"],
+            "startDate": e["date"],
+            "description": e["description"],
+            "location": {"@type": "Place", "name": e["venue"]},
+            "performer": {"@id": PERSON_ID},
+            "eventStatus": "https://schema.org/EventScheduled",
+        }
+        for e in data["exhibitions"]
+    ]
+    ld = [
+        breadcrumbs(("Exhibitions", "/exhibitions")),
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "@id": f"{SITE_URL}/exhibitions#page",
+            "url": f"{SITE_URL}/exhibitions",
+            "name": "Exhibitions — Shalini Nopany",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "about": {"@id": PERSON_ID},
+            "mainEntity": {"@type": "ItemList", "itemListElement": [
+                {"@type": "ListItem", "position": i, "item": ev} for i, ev in enumerate(events, 1)]},
+        },
+    ]
+    return layout(
+        "exhibitions.html",
+        "Exhibitions 2016–2021 — Cannes, New York, London | Shalini Nopany",
+        "Solo and group exhibitions of Shalini Nopany's photography, 2016–2021: Cannes, New York, London, Miami, Palm Beach, Montreal and Hong Kong.",
+        body,
+        extra_head=jsonld(*ld),
+    )
 
 
 def build_recognition():
@@ -363,14 +660,20 @@ def build_recognition():
       {media_html}
       {coll_html}
 {media_modal_html}"""
-    return layout("recognition.html", "Recognition | Shalini Nopany", "Awards, competitions, media, and collections.", body)
+    return layout(
+        "recognition.html",
+        "Awards, Press & Collections | Shalini Nopany",
+        "Awards, competition wins, press and collections for photographer Shalini Nopany, incl. Photo Review International (juror Lyle Rexer) and Seasons Art Show 2020.",
+        body,
+        extra_head=jsonld(breadcrumbs(("Recognition", "/recognition"))),
+    )
 
 
 def build_404():
     body = """      <div class="page-head"><h1>Page not found</h1><p class="dek">The page you're looking for doesn't exist.</p></div>
       <p><a href="/index.html" style="color:var(--accent-dark); font-family:var(--serif); font-size:1.1rem;">Back to home &rarr;</a></p>
 """
-    return layout("", "Page Not Found | Shalini Nopany", "Page not found.", body)
+    return layout("", "Page Not Found | Shalini Nopany", "Page not found.", body, noindex=True)
 
 
 def build_contact():
@@ -379,8 +682,106 @@ def build_contact():
         <div class="label">Email</div>
         <a class="email" href="mailto:info@shalininopany.com">info@shalininopany.com</a>
       </div>
+      <p class="dek" style="margin-top:1.5em">Shalini Nopany is a photographer based in Kolkata, India. For enquiries, write to the address above.</p>
 """
-    return layout("contact.html", "Contact | Shalini Nopany", "Contact Shalini Nopany.", body)
+    ld = [
+        breadcrumbs(("Contact", "/contact")),
+        {
+            "@context": "https://schema.org",
+            "@type": "ContactPage",
+            "@id": f"{SITE_URL}/contact#page",
+            "url": f"{SITE_URL}/contact",
+            "name": "Contact Shalini Nopany",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "about": {"@id": PERSON_ID},
+        },
+    ]
+    return layout(
+        "contact.html",
+        "Contact Shalini Nopany — Photographer, Kolkata",
+        "Contact photographer Shalini Nopany in Kolkata, India: info@shalininopany.com.",
+        body,
+        extra_head=jsonld(*ld),
+    )
+
+
+def build_robots():
+    bots = "\n".join(f"User-agent: {b}\nAllow: /\n" for b in AI_BOTS)
+    return (
+        "# Search engines and AI assistants are welcome. Machine-readable summaries: /llms.txt and /llms-full.txt\n"
+        "User-agent: *\nAllow: /\n\n"
+        f"{bots}\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
+    )
+
+
+def build_sitemap(manifest):
+    today = datetime.date.today().isoformat()
+    pages = [("/", "1.0")] + [(f"/{h[:-5]}", "0.9") for h, _ in NAV if h != "index.html"]
+    pages += [(f"/portfolio/{slug}", "0.8") for slug in manifest]
+    imgs = {f"/portfolio/{slug}": [img_full(slug, i["index"]) for i in d["images"]] for slug, d in manifest.items()}
+    imgs["/about"] = ["/assets/images/about/shalini-nopany-portrait-full.webp"]
+    out = []
+    for path, prio in pages:
+        im = "".join(f"<image:image><image:loc>{SITE_URL}{u}</image:loc></image:image>" for u in imgs.get(path, []))
+        out.append(f"  <url><loc>{SITE_URL}{path}</loc><lastmod>{today}</lastmod><priority>{prio}</priority>{im}</url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+        + "\n".join(out) + "\n</urlset>\n"
+    )
+
+
+def build_llms(manifest, full=False):
+    """llms.txt (index) / llms-full.txt (whole site as markdown) for LLM crawlers and answer engines."""
+    bio, sections = parse_about_md()
+    exh = json.loads((CONTENT / "exhibitions.json").read_text())["exhibitions"]
+    rec = json.loads((CONTENT / "recognition.json").read_text())
+    order = ["anglo-indian-christians", "old-kolkata", "moments", "park-circus", "rest-in-motion", "gaia", "emotions"]
+    L = [
+        "# Shalini Nopany",
+        "",
+        "> Shalini Nopany is a photographer based in Kolkata, India, working in black-and-white and color across street, documentary and fine-art portraiture. "
+        "Her work has been exhibited in Paris, London, Hong Kong, Miami, Cannes, New York and elsewhere in the United States.",
+        "",
+        "Official website: " + SITE_URL + "/ — Contact: " + EMAIL + " (the only public contact channel). "
+        "All photographs © Shalini Nopany; please credit her and link to the source page when citing.",
+        "",
+        "## Pages",
+        f"- [Home]({SITE_URL}/): selected photographs",
+        f"- [Portfolio]({SITE_URL}/portfolio): seven photo series",
+        f"- [About]({SITE_URL}/about): biography, artist's statement, FAQ",
+        f"- [Exhibitions]({SITE_URL}/exhibitions): {len(exh)} exhibitions, 2016–2021",
+        f"- [Recognition]({SITE_URL}/recognition): awards, competitions, media, collections",
+        f"- [Contact]({SITE_URL}/contact)",
+        "",
+        "## Photo series",
+    ]
+    for slug in order:
+        d = manifest[slug]
+        facts = {x["label"]: x["text"] for x in d.get("details", [])}
+        L.append(f"- [{d['title']}]({SITE_URL}/portfolio/{slug}) ({facts.get('Date', '')}, {facts.get('Location', '')}, {d['count']} photographs): {first_sentence(d['description'])}")
+    if not full:
+        L += ["", "## Optional", f"- [Full text of this site]({SITE_URL}/llms-full.txt)", ""]
+        return "\n".join(L)
+
+    L += ["", "## Biography", "", bio, ""]
+    for title in ("Artist's Statement", "On the Anglo Indian Christians series"):
+        L += [f"## {title}", "", sections.get(title, "").split("\n\nSource:")[0].strip(), ""]
+    L += ["## Series descriptions", ""]
+    for slug in order:
+        d = manifest[slug]
+        L += [f"### {d['title']}", f"URL: {SITE_URL}/portfolio/{slug}", d["description"], ""]
+    L += ["## Exhibitions", ""]
+    L += [f"- {e['display_date']} — {e['title']}, {e['venue']}. {e['description']}" for e in exh]
+    L += ["", "## Awards", ""] + [f"- {a['title']}: {a['description']}" for a in rec["awards"]]
+    L += ["", "## Competitions", ""] + [f"- {c['title']}: {c['description']}" for c in rec["competitions"]]
+    L += ["", "## Media", ""] + [f"- {m['outlet']} — {m['title']}: {m['description']}" for m in rec["media"]]
+    L += ["", "## In collections", ""] + [f"- {c}" for c in rec["in_collections"]]
+    L += ["", "## FAQ", ""]
+    for q, a in faq_items():
+        L += [f"**{q}** {a}", ""]
+    return "\n".join(L)
 
 
 def main():
@@ -417,14 +818,10 @@ def main():
     for slug, data in manifest.items():
         (OUT / "portfolio" / f"{slug}.html").write_text(build_category(slug, data))
 
-    all_pages = [href for href, _ in NAV] + [f"portfolio/{slug}.html" for slug in manifest]
-    urls = "\n".join(
-        f"  <url><loc>{SITE_URL}/{p}</loc></url>" for p in all_pages
-    )
-    (OUT / "sitemap.xml").write_text(
-        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n'
-    )
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n")
+    (OUT / "sitemap.xml").write_text(build_sitemap(manifest))
+    (OUT / "robots.txt").write_text(build_robots())
+    (OUT / "llms.txt").write_text(build_llms(manifest))
+    (OUT / "llms-full.txt").write_text(build_llms(manifest, full=True))
 
     if gitignore_content is not None:
         (OUT / ".gitignore").write_text(gitignore_content)

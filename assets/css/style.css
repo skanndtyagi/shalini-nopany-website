@@ -33,7 +33,7 @@ button{font-family:inherit;}
 
 .sidebar{
   width:var(--sidebar-w); flex-shrink:0; background:var(--sidebar); color:var(--sidebar-ink);
-  position:fixed; top:0; left:0; height:100vh; overflow-y:auto;
+  position:fixed; top:0; left:0; bottom:var(--banner-h,0px); overflow-y:auto;
   display:flex; flex-direction:column; padding:2.2em 1.9em 1.6em;
   z-index:40;
 }
@@ -57,7 +57,7 @@ button{font-family:inherit;}
 .sidebar-foot a{color:var(--sidebar-ink); border-bottom:1px solid rgba(255,255,255,.3);}
 
 .content{flex:1; min-width:0; margin-left:var(--sidebar-w);}
-.content-inner{padding:3em 3.2em 5em;}
+.content-inner{padding:3em 3.2em calc(5em + var(--banner-h,0px));}
 
 .page-head{margin-bottom:2em; max-width:70ch;}
 .page-head h1{font-size:2rem;}
@@ -168,14 +168,14 @@ button{font-family:inherit;}
 /* ---------- cookie notice ---------- */
 .cookie-banner{
   position:fixed; left:0; right:0; bottom:0; z-index:80; background:var(--sidebar); color:var(--sidebar-ink);
-  padding:1em 1.4em; display:flex; align-items:center; justify-content:center; gap:1.4em; flex-wrap:wrap;
-  font-size:.85rem; box-shadow:0 -4px 20px rgba(0,0,0,.2);
+  padding:.6em 1.2em; display:flex; align-items:center; justify-content:center; gap:1.2em;
+  font-size:.8rem; line-height:1.4; box-shadow:0 -4px 20px rgba(0,0,0,.2);
 }
 .cookie-banner[hidden]{display:none;}
-.cookie-banner p{margin:0; max-width:56ch; color:var(--sidebar-dim);}
+.cookie-banner p{margin:0; color:var(--sidebar-dim);}
 .cookie-banner button{
-  background:var(--accent); color:#fff; border:none; padding:.6em 1.3em; font-family:var(--sans);
-  font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; flex-shrink:0;
+  background:var(--accent); color:#fff; border:none; padding:.55em 1em; font-family:var(--sans);
+  font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; flex-shrink:0;
 }
 .cookie-banner button:hover{background:var(--accent-dark);}
 
@@ -194,19 +194,23 @@ button{font-family:inherit;}
     display:flex; align-items:center; justify-content:space-between; position:fixed; top:0; left:0; right:0; z-index:60;
     background:var(--sidebar); padding:.6em .5em .6em 1.2em; height:56px;
   }
-  .mobile-topbar .wordmark{font-size:1.15rem; margin:0;}
+  .mobile-topbar .wordmark{font-size:1.15rem; margin:0; padding:.7em 0;}
   .mobile-topbar .wordmark-rule{display:none;}
   .sidebar{
-    top:56px; height:calc(100vh - 56px);
+    top:56px;
     transform:translateX(-100%); transition:transform .25s ease; width:82%; max-width:320px; box-shadow:2px 0 24px rgba(0,0,0,.3);
   }
   .sidebar.open{transform:translateX(0);}
   .sidebar .wordmark, .sidebar .wordmark-rule{display:none;}
   .content{margin-left:0;}
-  .content-inner{padding:calc(56px + 1.6em) 1.4em 5em;}
+  .content-inner{padding:calc(56px + 1.6em) 1.4em calc(5em + var(--banner-h,0px));}
   .lightbox-stage{padding:1.2em 1em;}
   .lightbox-arrow{font-size:1.8rem;}
-  .cookie-banner{flex-direction:column; align-items:stretch; text-align:center;}
+  .cookie-banner{gap:.9em; padding:.6em 1em; font-size:.75rem;}
+  .cookie-banner button{min-height:40px;}
+}
+@media (max-width: 600px){
+  .cookie-banner .cb-extra{display:none;}
 }
 
 /* media modal */
@@ -242,3 +246,6 @@ button{font-family:inherit;}
   .media-modal-content { padding: 1.6em; max-width: 90vw; }
   .media-modal { padding: 1em; }
 }
+
+h1.tagline{font-weight:400;}
+.faq h3{font-size:1.1rem; margin:1.4em 0 .3em;}

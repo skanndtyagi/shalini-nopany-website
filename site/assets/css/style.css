@@ -246,3 +246,6 @@ button{font-family:inherit;}
   .media-modal-content { padding: 1.6em; max-width: 90vw; }
   .media-modal { padding: 1em; }
 }
+
+h1.tagline{font-weight:400;}
+.faq h3{font-size:1.1rem; margin:1.4em 0 .3em;}

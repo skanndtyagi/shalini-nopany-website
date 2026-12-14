@@ -17,7 +17,7 @@ try:
 except ImportError:  # width/height attrs are a nicety; build works without Pillow
     Image = None
 
-ROOT = Path("/Users/skanndtyagi/Library/Mobile Documents/com~apple~CloudDocs/01-projects/claude-cowork/mould-innovation/shalini-nopany-website")
+ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
 IMAGES_WEB = ROOT / "images" / "web"
 OUT = ROOT / "site"
@@ -66,6 +66,57 @@ def dims(src):
 def wh(src):
     d = dims(src)
     return f' width="{d[0]}" height="{d[1]}"' if d else ""
+
+
+LADDER = (320, 640, 1200)  # keep in sync with scripts/optimize_images.py
+LQIP = json.loads((CONTENT / "lqip.json").read_text()) if (CONTENT / "lqip.json").exists() else {}
+SERIES_ORDER = ["anglo-indian-christians", "old-kolkata", "moments", "park-circus", "rest-in-motion", "gaia", "emotions"]
+# <img sizes> for the grids; breakpoints mirror style.css (2 cols <768, 3 cols <1180, 4 cols after; sidebar eats ~250px)
+SIZES_GRID = "(max-width: 767px) 50vw, (max-width: 1179px) 30vw, 22vw"
+SIZES_HUB = "(max-width: 767px) 50vw, 30vw"
+SIZES_WIDE = "(max-width: 860px) 100vw, 75vw"
+
+
+def have(src):
+    rel = src[len("/assets/images/"):]
+    if rel.startswith("portfolio/"):
+        rel = rel[len("portfolio/"):]
+    return (IMAGES_WEB / rel).exists()
+
+
+def rungs(slug, idx, ext):
+    """[(width, path)] ascending: the ladder rungs that exist, then the full-size file at its native width."""
+    base = f"/assets/images/portfolio/{slug}/shalini-nopany-{slug}-{idx:02d}"
+    out = [(w, f"{base}-{w}.{ext}") for w in LADDER if have(f"{base}-{w}.{ext}")]
+    d = dims(f"{base}-full.webp")
+    out.append((d[0] if d else 1800, f"{base}-full.{ext}"))
+    return out
+
+
+def srcset_attr(r):
+    return ", ".join(f"{p} {w}w" for w, p in r)
+
+
+def tload(i):
+    """First 2 tiles: eager + fetchpriority high; next 2: eager; the rest lazy."""
+    return "high" if i < 2 else "eager" if i < 4 else "lazy"
+
+
+def picture(slug, idx, alt, sizes, load="lazy", pick=640):
+    avif, webp = rungs(slug, idx, "avif"), rungs(slug, idx, "webp")
+    _, src = min(webp, key=lambda r: abs(r[0] - pick))
+    attrs = {"high": ' loading="eager" fetchpriority="high" decoding="async"',
+             "eager": ' loading="eager" decoding="async"',
+             "lazy": ' loading="lazy" decoding="async"'}[load]
+    return (f'<picture><source type="image/avif" srcset="{srcset_attr(avif)}" sizes="{sizes}">'
+            f'<source type="image/webp" srcset="{srcset_attr(webp)}" sizes="{sizes}">'
+            f'<img class="pi" src="{src}" alt="{esc(alt)}"{wh(src)}{attrs}></picture>')
+
+
+def ph_style(slug, idx):
+    """Blurred 16px placeholder painted behind the photo until it fades in."""
+    uri = LQIP.get(f"{slug}/shalini-nopany-{slug}-{idx:02d}")
+    return ' style="background-image:url(\'' + uri + '\')"' if uri else ""
 
 
 def clean_url(path):
@@ -179,11 +230,40 @@ def img_full(slug, index):
     return f"/assets/images/portfolio/{slug}/shalini-nopany-{slug}-{index:02d}-full.webp"
 
 
-def layout(active, title, description, body_html, extra_head="", og_image=None, path=None, noindex=False, og_alt=None):
+FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Piazzolla:ital,opsz,wght@0,8..30,400;0,8..30,500;0,8..30,600;0,8..30,700;1,8..30,400;1,8..30,500"
+             "&family=Archivo:ital,wght@0,400;0,500;0,600;1,400&display=swap")
+
+
+def lightbox_html():
+    """Photo viewer shell. site.js fills the three .lightbox-slide panels and the filmstrip."""
+    chev = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="%s"/></svg>'
+    return f"""<div class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lightbox-bg"></div>
+  <button class="lightbox-close lb-ui" type="button" aria-label="Close viewer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="lightbox-counter lb-ui" aria-live="polite"></div>
+  <div class="lightbox-stage"><div class="lightbox-track"></div></div>
+  <button class="lightbox-arrow prev lb-ui" type="button" aria-label="Previous photo">{chev % "M15 5l-7 7 7 7"}</button>
+  <button class="lightbox-arrow next lb-ui" type="button" aria-label="Next photo">{chev % "M9 5l7 7-7 7"}</button>
+  <div class="lightbox-caption lb-ui"></div>
+  <div class="filmstrip lb-ui" role="group" aria-label="Photo thumbnails"></div>
+</div>
+"""
+
+
+def site_footer():
+    year = datetime.date.today().year
+    return f"""      <footer class="site-footer">
+        <nav aria-label="Footer"><a href="/portfolio.html">Portfolio</a><a href="/contact.html">Contact</a><a href="mailto:{EMAIL}">{EMAIL}</a></nav>
+        <p>&copy; {year} Shalini Nopany. All rights reserved.</p>
+      </footer>"""
+
+
+def layout(active, title, description, body_html, extra_head="", og_image=None, path=None, noindex=False, og_alt=None,
+           overlay_html="", body_class=""):
     nav_items = []
-    for href, label in NAV:
+    for n, (href, label) in enumerate(NAV):
         current = ' aria-current="page"' if href == active else ""
-        nav_items.append(f'<li><a href="/{href}"{current}>{label}</a></li>')
+        nav_items.append(f'<li style="--i:{n}"><a href="/{href}"{current}>{label}</a></li>')
     path = path if path is not None else clean_url("/" + active)
     canonical = SITE_URL + path
     og_src = og_image or DEFAULT_OG_IMAGE
@@ -202,7 +282,7 @@ def layout(active, title, description, body_html, extra_head="", og_image=None, 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 {robots}
@@ -223,17 +303,22 @@ def layout(active, title, description, body_html, extra_head="", og_image=None, 
 <meta name="twitter:description" content="{esc(description)}">
 <meta name="twitter:image" content="{og_img_url}">
 <meta name="twitter:image:alt" content="{esc(og_alt)}">
+<script>document.documentElement.className+=" js"</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{FONTS_CSS}">
 <link rel="stylesheet" href="/assets/css/style.css">
 {extra_head}
 </head>
-<body>
+<body{f' class="{body_class}"' if body_class else ""}>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="mobile-topbar">
   <a class="wordmark" href="/index.html">Shalini <em>Nopany</em></a>
-  <button class="menu-toggle" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
 </div>
+<div class="scrim" aria-hidden="true"></div>
 <div class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" id="site-menu">
     <a class="wordmark" href="/index.html">Shalini <em>Nopany</em></a>
     <hr class="wordmark-rule">
     <nav aria-label="Primary"><ul>
@@ -248,11 +333,12 @@ def layout(active, title, description, body_html, extra_head="", og_image=None, 
   <div class="content">
     <div class="content-inner" id="main-content">
 {body_html}
+{site_footer()}
     </div>
   </div>
 </div>
-<div class="cookie-banner" id="cookie-banner" hidden>
-  <p>Uses local storage to remember this choice, and may use basic, privacy-respecting analytics.<span class="cb-extra"> Nothing is sold or shared.</span></p>
+{overlay_html}<div class="cookie-banner" id="cookie-banner" hidden>
+  <p>May use basic, privacy-respecting analytics. Nothing is sold or shared.</p>
   <button type="button" id="cookie-accept">Got it</button>
 </div>
 <script src="/assets/js/site.js"></script>
@@ -262,11 +348,11 @@ def layout(active, title, description, body_html, extra_head="", og_image=None, 
     return clean_links(page)
 
 
-def tile(href, img_src, label, eager=False):
-    load = ' fetchpriority="high"' if eager else ' loading="lazy"'
-    return f"""<a class="tile" href="{href}">
-      <img src="{img_src}" alt="{esc(label)} — photo series by Shalini Nopany"{wh(img_src)}{load}>
-      <span class="tile-overlay"><span class="tile-label">{esc(label)}</span></span>
+def tile(href, slug, idx, label, sizes, load="lazy", sub="", cls="", pick=640):
+    sub_html = f'<span class="tile-sub">{esc(sub)}</span>' if sub else ""
+    return f"""<a class="tile{cls}" href="{href}"{ph_style(slug, idx)}>
+      {picture(slug, idx, f"{label} — photo series by Shalini Nopany", sizes, load, pick)}
+      <span class="tile-overlay"><span class="tile-label">{esc(label)}{sub_html}</span></span>
     </a>"""
 
 
@@ -280,8 +366,10 @@ def build_home(manifest):
         if slug in extra_second:
             picks.append((slug, extra_second[slug], data["title"]))
 
+    # Albums that appear twice are labelled with their plate number so the repeats read as different photos.
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", img_thumb(slug, idx), label, eager=i < 3) for i, (slug, idx, label) in enumerate(picks)
+        tile(f"/portfolio/{slug}.html", slug, idx, label, SIZES_GRID, tload(i), sub=f"Plate {idx}" if slug in extra_second else "")
+        for i, (slug, idx, label) in enumerate(picks)
     )
     body = f"""      <h1 class="tagline">Street and documentary photography by Shalini Nopany — Kolkata, New York, Cannes, Hong Kong.</h1>
       <div class="grid">
@@ -299,9 +387,11 @@ def build_home(manifest):
 
 
 def build_portfolio_hub(manifest):
-    order = ["anglo-indian-christians", "old-kolkata", "moments", "park-circus", "rest-in-motion", "gaia", "emotions"]
+    order = SERIES_ORDER
+    # First album is a full-width hero, so seven albums fill the grid in 2 and 3 columns without an orphan tile.
     tiles = "\n    ".join(
-        tile(f"/portfolio/{slug}.html", img_thumb(slug, manifest[slug]["cover_index"]), manifest[slug]["title"], eager=i < 3)
+        tile(f"/portfolio/{slug}.html", slug, manifest[slug]["cover_index"], manifest[slug]["title"],
+             SIZES_WIDE if i == 0 else SIZES_HUB, tload(i), cls=" tile-hero" if i == 0 else "", pick=1200 if i == 0 else 640)
         for i, slug in enumerate(order)
     )
     body = f"""      <div class="page-head"><h1>Photography Portfolio</h1><p class="dek">Seven bodies of work by Kolkata street and documentary photographer Shalini Nopany.</p></div>
@@ -337,23 +427,33 @@ def build_portfolio_hub(manifest):
     )
 
 
-def build_category(slug, data):
+def next_card(slug, manifest):
+    nxt = SERIES_ORDER[(SERIES_ORDER.index(slug) + 1) % len(SERIES_ORDER)]
+    d = manifest[nxt]
+    title = d["title"]
+    return (f'<a class="next-card tile" href="/portfolio/{nxt}.html"{ph_style(nxt, d["cover_index"])}>'
+            f'{picture(nxt, d["cover_index"], f"{title} — photo series by Shalini Nopany", SIZES_WIDE, "lazy", 1200)}'
+            f'<span class="next-text"><span class="next-kicker">Next series</span><span class="next-title">{esc(title)}</span></span></a>')
+
+
+def build_category(slug, data, manifest):
     images = data["images"]
     facts = {d["label"]: d["text"] for d in data.get("details", [])}
     facts.setdefault("Location", "Kolkata")
     facts.setdefault("Date", "")
     thumbs = []
-    triggers = []
-    for item in images:
+    for n, item in enumerate(images):
         idx = item["index"]
-        thumb_src = img_thumb(slug, idx)
         full_src = img_full(slug, idx)
+        strip_src = rungs(slug, idx, "webp")[0][1]  # smallest rung: 64px filmstrip thumbs don't need more
         real_title = (item.get("title") or "").strip()
         cap = real_title if real_title else f"{data['title']}, plate {idx:02d} of {data['count']}"
         alt = real_title if real_title else f"{data['title']} series by Shalini Nopany — photograph {idx} of {data['count']}, {facts['Location']}, {facts['Date']}"
-        load = ' fetchpriority="high"' if idx <= 4 else ' loading="lazy"'
-        thumbs.append(f"""<button type="button" data-lightbox-index="{idx-1}" data-full="{full_src}" data-thumb="{thumb_src}" data-caption="{esc(cap)}">
-          <img src="{thumb_src}" alt="{esc(alt)}"{wh(thumb_src)}{load}>
+        d = dims(full_src)
+        thumbs.append(f"""<button type="button" class="ph" data-lightbox-index="{idx-1}" data-full="{full_src}" data-thumb="{strip_src}"
+          data-avif="{srcset_attr(rungs(slug, idx, 'avif'))}" data-webp="{srcset_attr(rungs(slug, idx, 'webp'))}"{f' data-w="{d[0]}" data-h="{d[1]}"' if d else ""}
+          data-caption="{esc(cap)}"{ph_style(slug, idx)}>
+          {picture(slug, idx, alt, SIZES_GRID, tload(n))}
         </button>""")
 
     details_html = "".join(
@@ -369,16 +469,7 @@ def build_category(slug, data):
         {''.join(thumbs)}
       </div>
 
-      <div class="lightbox">
-        <button class="lightbox-close" aria-label="Close">&times;</button>
-        <div class="lightbox-stage">
-          <button class="lightbox-arrow prev" aria-label="Previous">&#8249;</button>
-          <img alt="">
-          <button class="lightbox-arrow next" aria-label="Next">&#8250;</button>
-        </div>
-        <div class="lightbox-caption"></div>
-        <div class="filmstrip"></div>
-      </div>
+      <div class="next-wrap">{next_card(slug, manifest)}</div>
 """
     path = f"/portfolio/{slug}"
     desc = trim(f"{data['title']}, a {facts['Date']} photo series by Shalini Nopany ({facts['Location']}). {first_sentence(data['description'])}")
@@ -421,6 +512,7 @@ def build_category(slug, data):
         body,
         og_image=cover,
         path=path,
+        overlay_html=lightbox_html(),
         og_alt=f"Photograph from the {data['title']} series by Shalini Nopany",
         extra_head=jsonld(breadcrumbs(("Portfolio", "/portfolio"), (data["title"], path)), gallery),
     )
@@ -505,7 +597,7 @@ def build_about(manifest):
 
       <div class="prose faq">
         <h2>Frequently asked questions</h2>
-        {''.join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq_items())}
+        {''.join(f'<h3>{esc(q)}</h3><p>{esc(a).replace(EMAIL, f'<a href="mailto:{EMAIL}">{EMAIL}</a>')}</p>' for q, a in faq_items())}
       </div>
 """
     ld = [
@@ -534,6 +626,7 @@ def build_about(manifest):
         body,
         og_image="/assets/images/about/shalini-nopany-portrait-full.webp",
         og_alt="Portrait of photographer Shalini Nopany",
+        body_class="text-page",
         extra_head=jsonld(*ld),
     )
 
@@ -571,17 +664,6 @@ def build_exhibitions():
       </ul>
       <!-- Lightbox triggers: all 24 images from all 10 exhibitions. Navigation across exhibitions is possible (filmstrip is page-wide, not per-exhibition). -->
       <div id="exhibitions-lightbox-triggers" hidden>{''.join(triggers)}</div>
-
-      <div class="lightbox">
-        <button class="lightbox-close" aria-label="Close">&times;</button>
-        <div class="lightbox-stage">
-          <button class="lightbox-arrow prev" aria-label="Previous">&#8249;</button>
-          <img alt="">
-          <button class="lightbox-arrow next" aria-label="Next">&#8250;</button>
-        </div>
-        <div class="lightbox-caption"></div>
-        <div class="filmstrip"></div>
-      </div>
 """
     events = [
         {
@@ -614,6 +696,8 @@ def build_exhibitions():
         "Exhibitions 2016–2021 — Cannes, New York, London | Shalini Nopany",
         "Solo and group exhibitions of Shalini Nopany's photography, 2016–2021: Cannes, New York, London, Miami, Palm Beach, Montreal and Hong Kong.",
         body,
+        overlay_html=lightbox_html(),
+        body_class="text-page",
         extra_head=jsonld(*ld),
     )
 
@@ -632,6 +716,8 @@ def build_recognition():
         # Empty link means "no public URL known yet" (see _media_note in recognition.json).
         # Keep it empty rather than "#" so the modal script can hide the anchor.
         link = m.get("link") or ""
+        if not link:  # nothing to open: plain text, not a button that does nothing
+            return f"<li><b>{esc(m['outlet'])}</b> &mdash; {esc(m['title'])}<br>{esc(m['description'])}</li>"
         return (
             f'<li><button type="button" class="media-trigger"'
             f' data-media-id="{esc(media_id)}" data-media-link="{esc(link)}">'
@@ -665,6 +751,7 @@ def build_recognition():
         "Awards, Press & Collections | Shalini Nopany",
         "Awards, competition wins, press and collections for photographer Shalini Nopany, incl. Photo Review International (juror Lyle Rexer) and Seasons Art Show 2020.",
         body,
+        body_class="text-page",
         extra_head=jsonld(breadcrumbs(("Recognition", "/recognition"))),
     )
 
@@ -681,6 +768,7 @@ def build_contact():
       <div class="contact-card">
         <div class="label">Email</div>
         <a class="email" href="mailto:info@shalininopany.com">info@shalininopany.com</a>
+        <button type="button" class="copy-email" data-copy="info@shalininopany.com">Copy email</button>
       </div>
       <p class="dek" style="margin-top:1.5em">Shalini Nopany is a photographer based in Kolkata, India. For enquiries, write to the address above.</p>
 """
@@ -701,6 +789,7 @@ def build_contact():
         "Contact Shalini Nopany — Photographer, Kolkata",
         "Contact photographer Shalini Nopany in Kolkata, India: info@shalininopany.com.",
         body,
+        body_class="text-page",
         extra_head=jsonld(*ld),
     )
 
@@ -816,7 +905,7 @@ def main():
     (OUT / "404.html").write_text(build_404())
 
     for slug, data in manifest.items():
-        (OUT / "portfolio" / f"{slug}.html").write_text(build_category(slug, data))
+        (OUT / "portfolio" / f"{slug}.html").write_text(build_category(slug, data, manifest))
 
     (OUT / "sitemap.xml").write_text(build_sitemap(manifest))
     (OUT / "robots.txt").write_text(build_robots())

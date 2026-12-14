@@ -17,11 +17,13 @@ equivalent visual quality, with no fallback needed.
 Never upscales: masters narrower than the target are copied through at their
 native width, just re-encoded as WebP.
 """
+import base64
+import io
 import json
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path("/Users/skanndtyagi/Library/Mobile Documents/com~apple~CloudDocs/01-projects/claude-cowork/mould-innovation/shalini-nopany-website")
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "images" / "processed"
 DST = ROOT / "images" / "web"
 
@@ -39,7 +41,35 @@ def make_variant(im, max_w, quality, out_path):
     return im.size
 
 
+# Responsive ladder (phone viewer strip / phone grid / tablet grid + phone viewer), AVIF first, WebP fallback.
+# "-full" (up to 1800w) stays for desktop and also ships as AVIF. -thumb.webp / -full.webp keep their names:
+# JSON-LD, sitemap and og:image point at them.
+LADDER = (320, 640, 1200)
+AVIF_QUALITY = 55
+LQIP_W = 16
+
+
+def make_ladder(im, stem, out_dir):
+    for w in LADDER:
+        if im.width <= w:
+            continue  # never upscale; build_site falls back to the widest existing rung
+        r = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        r.save(out_dir / f"{stem}-{w}.webp", "WEBP", quality=THUMB_QUALITY, method=6)
+        r.save(out_dir / f"{stem}-{w}.avif", "AVIF", quality=AVIF_QUALITY, speed=6)
+    full = im if im.width <= FULL_MAX_W else im.resize((FULL_MAX_W, round(im.height * FULL_MAX_W / im.width)), Image.LANCZOS)
+    full.save(out_dir / f"{stem}-full.avif", "AVIF", quality=AVIF_QUALITY, speed=6)
+
+
+def lqip(im):
+    """16px-wide WebP as a data: URI (~200 bytes). Upscaled by the browser it reads as a soft blur."""
+    t = im.resize((LQIP_W, max(1, round(im.height * LQIP_W / im.width))), Image.LANCZOS)
+    buf = io.BytesIO()
+    t.save(buf, "WEBP", quality=40, method=6)
+    return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def main():
+    placeholders = {}
     report = []
     for slug_dir in sorted(SRC.iterdir()):
         if not slug_dir.is_dir():
@@ -51,6 +81,8 @@ def main():
             stem = src_path.stem
             thumb_path = out_dir / f"{stem}-thumb.webp"
             full_path = out_dir / f"{stem}-full.webp"
+            make_ladder(im, stem, out_dir)
+            placeholders[f"{slug_dir.name}/{stem}"] = lqip(im)
             tw, th = make_variant(im, THUMB_MAX_W, THUMB_QUALITY, thumb_path)
             fw, fh = make_variant(im, FULL_MAX_W, FULL_QUALITY, full_path)
             report.append({
@@ -68,6 +100,7 @@ def main():
     print(f"thumbs (webp): {total_thumb/1024:.1f} MB")
     print(f"full (webp):   {total_full/1024:.1f} MB")
 
+    (ROOT / "content" / "lqip.json").write_text(json.dumps(placeholders, separators=(",", ":")))
     (ROOT / "content" / "image-optimization-report.json").write_text(json.dumps(report, indent=2))
 
 
